@@ -90,6 +90,8 @@ export default defineConfig({
     ['meta', { name: 'twitter:site', content: '@shenzujiudi' }],
     // RSS 自动发现
     ['link', { rel: 'alternate', type: 'application/rss+xml', title: `${SITE_TITLE} RSS`, href: '/feed.xml' }],
+    // 自建 Umami 统计（analytics.shenzjd.com）
+    ['script', { defer: '', src: 'https://analytics.shenzjd.com/script.js', 'data-website-id': 'abc84c84-3317-4d52-b1ac-3d02248e3108', 'data-domains': 'blog.shenzjd.com' }],
   ],
 
   // 动态生成每页的 OG 标签
