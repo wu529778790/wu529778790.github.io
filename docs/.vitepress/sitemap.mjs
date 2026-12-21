@@ -58,11 +58,17 @@ export async function generateSitemap(siteUrl) {
   posts.sort((a, b) => b.date.getTime() - a.date.getTime())
 
   const now = new Date().toISOString().split('T')[0]
+  // 只输出合理范围内的日期：2000-01-01 之后且不晚于今天。
+  // 个别旧文章 frontmatter 是脏数据（如 1962-04-16），GSC 会判「日期无效」导致整个 sitemap 报错，这类条目省略 lastmod（规范里该字段可选）
+  const isValidDate = (d) => {
+    const t = d instanceof Date ? d.getTime() : NaN
+    return Number.isFinite(t) && t >= Date.UTC(2000, 0, 1) && d.getTime() <= Date.now() + 86400000
+  }
   const urls = posts.map(p => {
     const loc = escapeXml(`${siteUrl}${p.url}`)
+    const lastmod = isValidDate(p.date) ? `\n    <lastmod>${p.date.toISOString().split('T')[0]}</lastmod>` : ''
     return `  <url>
-    <loc>${loc}</loc>
-    <lastmod>${p.date.toISOString().split('T')[0]}</lastmod>
+    <loc>${loc}</loc>${lastmod}
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>`
