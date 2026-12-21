@@ -2,6 +2,7 @@ import { defineConfig } from 'vitepress'
 import { generateSidebar, generateNav } from './sidebar.mjs'
 import { generateSitemap } from './sitemap.mjs'
 import { generateRssFeed } from './rss.mjs'
+import { toAbsoluteUrl } from './url.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -84,7 +85,7 @@ export default defineConfig({
     ['meta', { property: 'og:site_name', content: SITE_TITLE }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:locale', content: 'zh_CN' }],
-    ['meta', { property: 'og:url', content: SITE_URL }],
+    // og:url 由 transformHead 按页面生成（统一的 clean URL），此处不再给全站默认值
     // Twitter Card
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ['meta', { name: 'twitter:site', content: '@shenzujiudi' }],
@@ -94,12 +95,21 @@ export default defineConfig({
     ['script', { defer: '', src: 'https://analytics.shenzjd.com/script.js', 'data-website-id': 'abc84c84-3317-4d52-b1ac-3d02248e3108', 'data-domains': 'blog.shenzjd.com' }],
   ],
 
-  // 动态生成每页的 OG 标签
+  // 动态生成每页的 canonical / OG 标签
+  // 规范地址统一用 clean URL（无 .html、无未编码空格中文），与 sitemap / RSS / 站内文章链接保持同一套
   transformHead({ pageData }) {
     const head: Record<string, string>[] = []
-    const url = `${SITE_URL}${pageData.relativePath === 'index.md' ? '/' : '/' + pageData.relativePath.replace('.md', '.html')}`
+    const url = toAbsoluteUrl(pageData.relativePath, SITE_URL)
     const title = pageData.frontmatter?.title || pageData.title || SITE_TITLE
     const description = pageData.frontmatter?.description || pageData.description || extractExcerpt(pageData.relativePath) || SITE_DESC
+    const isLocked = Boolean(pageData.frontmatter?.password)
+
+    // 密码保护页：不让搜索引擎收录（正文预览仍可见，防君子不防君子破解，但没必要进索引）
+    if (isLocked) {
+      head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
+    } else {
+      head.push(['link', { rel: 'canonical', href: url }])
+    }
 
     head.push(['meta', { property: 'og:title', content: title }])
     head.push(['meta', { property: 'og:description', content: description }])
