@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import { SITE_URL, toCleanPath, toAbsoluteUrl } from '../docs/.vitepress/url.mjs'
 
 const docsDir = path.resolve(process.cwd(), 'docs')
 
@@ -48,10 +49,8 @@ function scanDir(dir) {
       const fm = extractFrontmatter(content)
       if (fm && fm.title && fm.date) {
         // URL based on file path (stable, title changes don't affect it)
-        const url = fullPath
-          .replace(docsDir, '')
-          .replace(/\.md$/, '.html')
-          .replace(/\/index\.html$/, '/')
+        // 统一使用 clean URL（无 .html，路径已百分号编码），与 canonical / sitemap 一致
+        const url = toCleanPath(fullPath.replace(docsDir, ''))
         // Extract first meaningful paragraph as excerpt
         const body = content.replace(/^---[\s\S]*?---\s*/, '')
         const paragraphs = body
@@ -136,7 +135,6 @@ if (fs.existsSync(pagesPublicDir)) {
   fs.rmSync(pagesPublicDir, { recursive: true })
 }
 
-const SITE_URL = 'https://blog.shenzjd.com'
 const redirects = posts.filter(p => p.permalink && p.permalink.startsWith('/pages/') && p.url)
 let redirectCount = 0
 for (const post of redirects) {
@@ -144,11 +142,14 @@ for (const post of redirects) {
   if (!hash) continue
   const dir = path.join(pagesPublicDir, hash)
   fs.mkdirSync(dir, { recursive: true })
+  // post.url 已是编码后的 clean URL
   const fullUrl = `${SITE_URL}${post.url}`
+  // 静态托管下发不了 301：meta refresh + JS 跳转，同时 noindex,follow 防止跳转页被当成规范页收录
   const html = `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex, follow">
 <meta http-equiv="refresh" content="0;url=${fullUrl}">
 <link rel="canonical" href="${fullUrl}">
 <script>location.replace("${fullUrl}")</script>
