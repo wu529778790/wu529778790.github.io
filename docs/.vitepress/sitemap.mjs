@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import { toCleanPath } from './url.mjs'
 
 const docsDir = path.resolve(process.cwd(), 'docs')
 const distDir = path.resolve(process.cwd(), 'docs/.vitepress/dist')
@@ -30,10 +31,8 @@ function scanPosts(dir) {
       const content = fs.readFileSync(fullPath, 'utf-8')
       const fm = extractFrontmatter(content)
       if (fm.password) continue // 受密码保护页不进 sitemap
-      const url = fullPath
-        .replace(docsDir, '')
-        .replace(/\.md$/, '.html')
-        .replace(/\/index\.html$/, '/')
+      // 与页面 canonical 保持同一套 clean URL（无 .html，路径已百分号编码）
+      const url = toCleanPath(fullPath.replace(docsDir, ''))
       posts.push({
         url,
         date: fm.date ? new Date(fm.date) : new Date(),
