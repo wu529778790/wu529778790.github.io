@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import { toCleanPath } from './url.mjs'
 
 const docsDir = path.resolve(process.cwd(), 'docs')
 const distDir = path.resolve(process.cwd(), 'docs/.vitepress/dist')
@@ -54,10 +55,8 @@ function scanPosts(dir) {
       const fm = extractFrontmatter(content)
       if (fm.password) continue // 受密码保护页不进 RSS
       if (fm.title && fm.date) {
-        const url = fullPath
-          .replace(docsDir, '')
-          .replace(/\.md$/, '.html')
-          .replace(/\/index\.html$/, '/')
+        // 与页面 canonical / sitemap 统一的 clean URL
+        const url = toCleanPath(fullPath.replace(docsDir, ''))
         posts.push({
           title: fm.title,
           url,
@@ -91,7 +90,7 @@ export async function generateRssFeed(siteUrl, siteTitle, siteDesc) {
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>${escapeXml(siteTitle)}</title>
-    <link>${siteUrl}</link>
+    <link>${siteUrl}/</link>
     <description>${escapeXml(siteDesc)}</description>
     <language>zh-CN</language>
     <lastBuildDate>${lastBuildDate}</lastBuildDate>
